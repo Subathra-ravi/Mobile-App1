@@ -76,6 +76,7 @@
         h1,h2 { margin: 12px; text-align: center; }
 
         .card {
+            text-align: center;
             background: white;
             width: 90%;
             margin: 12px auto;
@@ -94,15 +95,16 @@
             padding: 10px;
         }
         th { background: #e0e0e0; }
-
-        button {
-            padding: 12px 20px;
-            margin: 6px;
-            font-size: 16px;
-            border-radius: 6px;
-            border: none;
-            cursor: pointer;
-        }
+         button {
+        display: inline-block;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    table {
+        margin-left: auto;
+        margin-right: auto;
+    }
+        
 
         .on  { background: #0a8e13; color: #fff; }
         .off { background: #cc0000; color: #fff; }
@@ -121,17 +123,22 @@
 </div>
 
 <!-- ░░░░░ 2️⃣ HOME SCREEN ░░░░░ -->
-<!-- HOME SCREEN (hidden until video ends) -->
-<div id="screenHome" class="screen" style="display:none;">
-    <img id="homeImage" src="image.png">
+<!-- HOME SCREEN -->
+<div id="screenHome" class="screen" style="display:none; flex-direction:column; justify-content:center; align-items:center;">
 
-    <div id="homeText">
-        Please press the “+” button<br>to add a device
+    <!-- Replace image name below with your file name -->
+    <img id="homeImage" src="image.jpg" style="width:100%; height:auto;">
+
+    <!-- REMOVED THE TEXT -->
+    
+    <!-- Plus Button -->
+    <div id="addBtn" onclick="goToDashboard()"
+         style="position:fixed; bottom:40px; right:25px; background:#0a8e13; width:70px; height:70px; border-radius:50%; 
+         color:white; font-size:40px; display:flex; justify-content:center; align-items:center;">
+         +
     </div>
-
-    <!-- Plus button ONLY on home screen -->
-    <div id="addBtn" onclick="goToDashboard()">+</div>
 </div>
+
 
 
 <!-- ░░░░░ 3️⃣ DASHBOARD SCREEN ░░░░░ -->
