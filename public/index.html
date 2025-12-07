@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Agrisense-X Mobile App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- MQTT Library -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial;
+            background: #e7f3ed;
+            overflow: hidden;
+        }
+
+        /* ===== SCREEN WRAPPER =====*/
+        .screen {
+            width: 100%;
+            height: 100vh;
+            display: none;
+        }
+
+        /* ========== ANIMATION SCREEN ========== */
+        #screenAnimation {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fff;
+        }
+        #introVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* ========== HOME SCREEN ========== */
+        #screenHome {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-align: center;
+            background: #2f2f2f;
+            color: white;
+        }
+        #homeImage {
+            width: 100%;
+        }
+        #homeText {
+            font-size: 22px;
+            margin-bottom: 120px;
+        }
+        #addBtn {
+            position: fixed;
+            bottom: 40px;
+            right: 25px;
+            background: #0a8e13;
+            width: 70px;
+            height: 70px;
+            color: white;
+            font-size: 40px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 70px;
+            cursor: pointer;
+        }
+
+        /* ========== DASHBOARD SCREEN ========== */
+        #screenDashboard {
+            overflow-y: scroll;
+            padding-bottom: 60px;
+        }
+
+        h1,h2 { margin: 12px; text-align: center; }
+
+        .card {
+            background: white;
+            width: 90%;
+            margin: 12px auto;
+            padding: 18px;
+            border-radius: 12px;
+            box-shadow: 0px 3px 10px #9993;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+        }
+        th { background: #e0e0e0; }
+
+        button {
+            padding: 12px 20px;
+            margin: 6px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .on  { background: #0a8e13; color: #fff; }
+        .off { background: #cc0000; color: #fff; }
+
+        .safe { color: green; font-weight: bold; }
+        .unsafe { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<!-- ░░░░░ 1️⃣ ANIMATION SCREEN ░░░░░ -->
+<div id="screenAnimation" class="screen" style="display:block;">
+    <video id="introVideo" autoplay muted playsinline>
+        <source src="video.mp4" type="video/mp4">
+    </video>
+</div>
+
+<!-- ░░░░░ 2️⃣ HOME SCREEN ░░░░░ -->
+<!-- HOME SCREEN (hidden until video ends) -->
+<div id="screenHome" class="screen" style="display:none;">
+    <img id="homeImage" src="image.png">
+
+    <div id="homeText">
+        Please press the “+” button<br>to add a device
+    </div>
+
+    <!-- Plus button ONLY on home screen -->
+    <div id="addBtn" onclick="goToDashboard()">+</div>
+</div>
+
+
+<!-- ░░░░░ 3️⃣ DASHBOARD SCREEN ░░░░░ -->
+<div id="screenDashboard" class="screen">
+
+    <h1>Agrisense-X Dashboard</h1>
+
+    <div class="card">
+        <h2>3-Phase Values</h2>
+        <table>
+            <tr><th>Phase</th><th>Voltage</th><th>Current</th></tr>
+            <tr><td>R</td><td id="rV"></td><td id="rC"></td></tr>
+            <tr><td>Y</td><td id="yV"></td><td id="yC"></td></tr>
+            <tr><td>B</td><td id="bV"></td><td id="bC"></td></tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Threshold Setting</h2>
+        <input id="voltSet" placeholder="Voltage" type="number"><br>
+        <input id="currSet" placeholder="Current" type="number"><br>
+        <button class="on" onclick="setThreshold()">SET</button>
+
+        <h2>Motor 1</h2>
+        <button class="on" onclick="motorControl(1,'ON')">ON</button>
+        <button class="off" onclick="motorControl(1,'OFF')">OFF</button>
+        <p id="motor1Status">Motor 1: OFF</p>
+
+        <h2>Motor 2</h2>
+        <button class="on" onclick="motorControl(2,'ON')">ON</button>
+        <button class="off" onclick="motorControl(2,'OFF')">OFF</button>
+        <p id="motor2Status">Motor 2: OFF</p>
+    </div>
+
+    <div class="card">
+        <h2>MQTT Status</h2>
+        <button class="on" onclick="connectMQTT()">Connect</button>
+        <button class="off" onclick="disconnectMQTT()">Disconnect</button>
+
+        <p id="mqttStatus">MQTT: Disconnected</p>
+
+        <table>
+            <tr><th>Topic</th><th>Message</th></tr>
+            <tr><td id="mqttTopicCell">--</td><td id="mqttMsgCell">--</td></tr>
+        </table>
+
+        <p id="safetyText" class="safe">Safety: Unknown</p>
+    </div>
+
+</div>
+
+<script>
+/* ░░░░░ SCREEN SWITCHING ░░░░░ */
+const scrAnim = document.getElementById("screenAnimation");
+const scrHome = document.getElementById("screenHome");
+const scrDash = document.getElementById("screenDashboard");
+
+/* SHOW HOME SCREEN AFTER VIDEO ENDS */
+document.getElementById("introVideo").onended = () => {
+    scrAnim.style.display = "none";
+    scrHome.style.display = "flex";
+};
+
+function goToDashboard() {
+    scrHome.style.display = "none";
+    scrDash.style.display = "block";
+}
+
+/* ░░░░░ BACKEND API ░░░░░ */
+
+let API = (window.location.hostname === "localhost")
+    ? "http://localhost:3000"
+    : window.location.origin;
+
+async function loadData() {
+    let res = await fetch(`${API}/api/data`);
+    let json = await res.json();
+
+    document.getElementById("rV").innerText = json.phases.R.voltage;
+    document.getElementById("rC").innerText = json.phases.R.current;
+
+    document.getElementById("yV").innerText = json.phases.Y.voltage;
+    document.getElementById("yC").innerText = json.phases.Y.current;
+
+    document.getElementById("bV").innerText = json.phases.B.voltage;
+    document.getElementById("bC").innerText = json.phases.B.current;
+
+    document.getElementById("motor1Status").innerText = "Motor 1: " + json.motors.motor1;
+    document.getElementById("motor2Status").innerText = "Motor 2: " + json.motors.motor2;
+}
+
+async function setThreshold() {
+    await fetch(`${API}/api/set-threshold`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            voltage: voltSet.value,
+            current: currSet.value
+        })
+    });
+}
+
+async function motorControl(m, st) {
+    await fetch(`${API}/api/motor-control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ motor: m, status: st })
+    });
+    loadData();
+}
+
+setInterval(loadData, 1500);
+
+/* ░░░░░ MQTT ░░░░░ */
+
+let mqttClient = null;
+const MQTT_URL = "wss://test.mosquitto.org:8081";
+const MQTT_TOPIC = "agrisense/status";
+
+function connectMQTT() {
+    mqttClient = mqtt.connect(MQTT_URL);
+
+    mqttClient.on("connect", () => {
+        mqttStatus.innerText = "MQTT: Connected";
+        mqttClient.subscribe(MQTT_TOPIC);
+    });
+
+    mqttClient.on("message", (topic, msg) => {
+        mqttTopicCell.innerText = topic;
+        mqttMsgCell.innerText = msg.toString();
+
+        if (msg.toString().includes("UNSAFE")) {
+            safetyText.innerText = "Safety: UNSAFE";
+            safetyText.className = "unsafe";
+        } else {
+            safetyText.innerText = "Safety: SAFE";
+            safetyText.className = "safe";
+        }
+    });
+}
+
+function disconnectMQTT() {
+    if (mqttClient) mqttClient.end();
+    mqttStatus.innerText = "MQTT: Disconnected";
+}
+</script>
+
+</body>
+</html>
