@@ -3,6 +3,7 @@
 <head>
     <title>Agrisense-X Mobile App</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
 
     <!-- MQTT Library -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -236,6 +237,14 @@ function disconnectMQTT() {
     mqttStatus.innerText = "MQTT: Disconnected";
 }
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/service-worker.js')
+        .then(() => console.log("SW Registered"))
+        .catch(err => console.log("SW Error", err));
+}
+</script>
+
 
 </body>
 </html>
