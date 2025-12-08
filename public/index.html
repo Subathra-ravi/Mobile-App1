@@ -209,9 +209,13 @@ function goToDashboard() {
 
 /* ░░░░░ BACKEND API ░░░░░ */
 
-let API = (window.location.hostname === "localhost")
-    ? "http://localhost:3000"
-    : window.location.origin;
+ let API = "";
+
+if (window.location.hostname === "localhost") {
+    API = "http://localhost:3000";
+} else {
+    API = "https://mobile-app1.onrender.com";  
+}
 
 async function loadData() {
     let res = await fetch(`${API}/api/data`);
